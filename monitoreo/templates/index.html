@@ -1,0 +1,122 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitor del Sistema</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <header>
+        <h1>Monitor del Sistema</h1>
+        <p>Panel de monitoreo de recursos del sistema operativo</p>
+    </header>
+
+    <main>
+        <section class="informacion">
+            <h2>Información del equipo</h2>
+            <p><strong>Sistema operativo:</strong> <span id="sistema">Cargando...</span></p>
+            <p><strong>Nombre del equipo:</strong> <span id="equipo">Cargando...</span></p>
+        </section>
+
+        <section class="contenedor-tarjetas">
+
+            <article class="tarjeta">
+                <h2>CPU</h2>
+                <div class="valor" id="cpu">0%</div>
+                <div class="barra">
+                    <div class="progreso cpu" id="barra-cpu"></div>
+                </div>
+                <p>Uso del procesador</p>
+            </article>
+
+            <article class="tarjeta">
+                <h2>Memoria RAM</h2>
+                <div class="valor" id="ram">0%</div>
+                <div class="barra">
+                    <div class="progreso ram" id="barra-ram"></div>
+                </div>
+                <p id="detalle-ram">Memoria utilizada</p>
+            </article>
+
+            <article class="tarjeta">
+                <h2>Disco</h2>
+                <div class="valor" id="disco">0%</div>
+                <div class="barra">
+                    <div class="progreso disco" id="barra-disco"></div>
+                </div>
+                <p id="detalle-disco">Almacenamiento utilizado</p>
+            </article>
+
+        </section>
+
+        <p class="actualizacion" id="actualizacion">
+            Esperando información...
+        </p>
+    </main>
+
+    <footer>
+        <p>Aplicación de monitoreo desarrollada con Python, Flask, HTML y CSS</p>
+    </footer>
+
+    <script>
+        async function actualizarDatos() {
+            try {
+                const respuesta = await fetch('/api/estado');
+
+                if (!respuesta.ok) {
+                    throw new Error('Error al consultar la API');
+                }
+
+                const datos = await respuesta.json();
+
+                document.getElementById('sistema').textContent =
+                    datos.sistema_operativo;
+
+                document.getElementById('equipo').textContent =
+                    datos.nombre_equipo;
+
+                document.getElementById('cpu').textContent =
+                    datos.cpu_porcentaje + '%';
+
+                document.getElementById('barra-cpu').style.width =
+                    datos.cpu_porcentaje + '%';
+
+                document.getElementById('ram').textContent =
+                    datos.memoria.porcentaje + '%';
+
+                document.getElementById('barra-ram').style.width =
+                    datos.memoria.porcentaje + '%';
+
+                document.getElementById('detalle-ram').textContent =
+                    datos.memoria.usada_gb + ' GB de ' +
+                    datos.memoria.total_gb + ' GB utilizados';
+
+                document.getElementById('disco').textContent =
+                    datos.disco.porcentaje + '%';
+
+                document.getElementById('barra-disco').style.width =
+                    datos.disco.porcentaje + '%';
+
+                document.getElementById('detalle-disco').textContent =
+                    datos.disco.usado_gb + ' GB de ' +
+                    datos.disco.total_gb + ' GB utilizados';
+
+                document.getElementById('actualizacion').textContent =
+                    'Última actualización: ' +
+                    new Date().toLocaleTimeString();
+
+            } catch (error) {
+                document.getElementById('actualizacion').textContent =
+                    'No se pudieron obtener los datos del sistema.';
+            }
+        }
+
+        actualizarDatos();
+        setInterval(actualizarDatos, 3000);
+    </script>
+
+</body>
+</html>

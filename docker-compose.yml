@@ -1,0 +1,84 @@
+
+services:
+  node:
+    build: ./node
+    container_name: aplicacion_node
+    ports:
+      - "3000:3000"
+    environment:
+      DB_HOST: postgres
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_NAME: ${POSTGRES_DB}
+      DB_PORT: 5432
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - red_proyecto
+
+  postgres:
+    image: postgres:16
+    container_name: base_datos
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - datos_postgres:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - red_proyecto
+
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: administrador_bd
+    ports:
+      - "5050:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
+    depends_on:
+      - postgres
+    networks:
+      - red_proyecto
+
+  nginx:
+    build: ./nginx
+    container_name: servidor_nginx
+    ports:
+      - "8080:80"
+    depends_on:
+      - node
+    networks:
+      - red_proyecto
+
+  jupyter:
+    build: ./jupyter
+    container_name: entorno_jupyter
+    ports:
+      - "8888:8888"
+    command: ["start-notebook.py", "--ServerApp.token=${JUPYTER_TOKEN}"]
+    networks:
+      - red_proyecto
+
+  monitoreo:
+    build: ./monitoreo
+    container_name: aplicacion_monitoreo
+    ports:
+      - "5000:5000"
+    networks:
+      - red_proyecto
+
+networks:
+  red_proyecto:
+    driver: bridge
+
+volumes:
+  datos_postgres:
+
